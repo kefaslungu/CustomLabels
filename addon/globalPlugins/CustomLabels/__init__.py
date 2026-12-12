@@ -84,8 +84,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			pass
 		super().terminate()
 
+	# Set while an object is being fingerprinted. Fingerprinting reads obj.parent, which builds
+	# a new object; another add-on's overlay (e.g. columnsReview on a one-item list) may read
+	# firstChild there, which comes back here and loops until RecursionError freezes NVDA.
+	_choosing = False
+
 	def chooseNVDAObjectOverlayClasses(self, obj, clsList):
 		"""Inject overlay if custom label exists, or auto-describe if enabled."""
+		if GlobalPlugin._choosing:
+			return
+		GlobalPlugin._choosing = True
+		try:
+			self._chooseOverlay(obj, clsList)
+		finally:
+			GlobalPlugin._choosing = False
+
+	def _chooseOverlay(self, obj, clsList):
 		try:
 			if not isLabelable(obj):
 				return
